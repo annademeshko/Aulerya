@@ -1,0 +1,3 @@
+Google Fonts: https://github.com/google/fonts
+Commit: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+OFL licenses included.

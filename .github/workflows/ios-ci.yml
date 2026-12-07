@@ -1,0 +1,39 @@
+name: iOS build and safe tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Inspect toolchain
+        run: |
+          xcodebuild -version
+          xcrun simctl list devices available
+      - name: Select a disposable runner simulator
+        id: simulator
+        shell: bash
+        run: |
+          udid="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for x in d["com.apple.CoreSimulator.SimRuntime.iOS-27-2"] if x.get("isAvailable") and x["name"].startswith("iPhone")))')"
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+      - name: Build and test
+        env:
+          SIMULATOR_UDID: ${{ steps.simulator.outputs.udid }}
+        run: bash scripts/test-safe.sh "$SIMULATOR_UDID"
